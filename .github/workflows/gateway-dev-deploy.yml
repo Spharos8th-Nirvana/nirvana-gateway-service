@@ -37,13 +37,13 @@ jobs:
             docker stop gateway | Out-Null
             docker rm gateway | Out-Null
           }
-          # 노트북 8080 -> 컨테이너 8000. 127.0.0.1 로만 열어 외부(같은 와이파이 등)에서는 접근 불가
+          # 노트북 8080 -> 컨테이너 8000. 모든 주소로 열어 학원 와이파이의 팀원 PC 에서 접속 (노트북 방화벽 8080 규칙 필요)
           docker run -d `
             --name gateway `
             --restart unless-stopped `
             --network nirvana `
             -e JAVA_TOOL_OPTIONS="-Xmx384m" `
-            -p 127.0.0.1:8080:8000 `
+            -p 8080:8000 `
             "gateway-dev:${{ github.run_number }}"
           if ($LASTEXITCODE -ne 0) { Write-Host "docker run failed"; exit 1 }
 
