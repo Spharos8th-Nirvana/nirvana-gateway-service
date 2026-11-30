@@ -1,0 +1,13 @@
+# 통합 테스트 공통 설정. 하위 서비스 주소는 GatewayIntegrationTestSupport가 simple discovery로 넣는다.
+spring:
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      client:
+        simple:
+          instances: {}
+
+eureka:
+  client:
+    enabled: false

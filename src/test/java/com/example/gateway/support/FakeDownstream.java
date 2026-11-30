@@ -1,0 +1,105 @@
+package com.example.gateway.support;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.StringJoiner;
+import java.util.TreeMap;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+/**
+ * 테스트용 가짜 하위 서비스. 받은 요청(메서드, 경로, 쿼리, 헤더)을 JSON으로 그대로 돌려준다.
+ * <pre>
+ * { "method": "GET", "path": "/api/v1/...", "query": "a=1", "headers": { "x-user-id": "..." } }
+ * </pre>
+ * 헤더 이름은 소문자로 바꾸고, 같은 이름이 여러 개면 쉼표로 잇는다.
+ */
+public final class FakeDownstream {
+
+	private static FakeDownstream instance;
+
+	private final HttpServer server;
+
+	private FakeDownstream() throws IOException {
+		server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+		server.createContext("/", this::handle);
+		server.start();
+	}
+
+	public static synchronized FakeDownstream get() {
+		if (instance == null) {
+			try {
+				instance = new FakeDownstream();
+			}
+			catch (IOException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+		return instance;
+	}
+
+	public int port() {
+		return server.getAddress().getPort();
+	}
+
+	public String baseUrl() {
+		return "http://localhost:" + port();
+	}
+
+	private void handle(HttpExchange exchange) throws IOException {
+		exchange.getRequestBody().readAllBytes();
+
+		Map<String, String> headers = new TreeMap<>();
+		for (Map.Entry<String, List<String>> entry : exchange.getRequestHeaders().entrySet()) {
+			headers.put(entry.getKey().toLowerCase(Locale.ROOT), String.join(",", entry.getValue()));
+		}
+		StringJoiner headerJson = new StringJoiner(",", "{", "}");
+		headers.forEach((name, value) -> headerJson.add(quote(name) + ":" + quote(value)));
+
+		String body = "{\"method\":" + quote(exchange.getRequestMethod())
+				+ ",\"path\":" + quote(exchange.getRequestURI().getRawPath())
+				+ ",\"query\":" + quote(exchange.getRequestURI().getRawQuery())
+				+ ",\"headers\":" + headerJson + "}";
+		respond(exchange, 200, body);
+	}
+
+	private static void respond(HttpExchange exchange, int status, String body) throws IOException {
+		byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+		exchange.getResponseHeaders().add("Content-Type", "application/json");
+		exchange.sendResponseHeaders(status, bytes.length);
+		try (OutputStream out = exchange.getResponseBody()) {
+			out.write(bytes);
+		}
+	}
+
+	private static String quote(String value) {
+		if (value == null) {
+			return "null";
+		}
+		StringBuilder sb = new StringBuilder("\"");
+		for (char c : value.toCharArray()) {
+			switch (c) {
+				case '"' -> sb.append("\\\"");
+				case '\\' -> sb.append("\\\\");
+				case '\n' -> sb.append("\\n");
+				case '\r' -> sb.append("\\r");
+				case '\t' -> sb.append("\\t");
+				default -> {
+					if (c < 0x20) {
+						sb.append(String.format("\\u%04x", (int) c));
+					}
+					else {
+						sb.append(c);
+					}
+				}
+			}
+		}
+		return sb.append('"').toString();
+	}
+}
