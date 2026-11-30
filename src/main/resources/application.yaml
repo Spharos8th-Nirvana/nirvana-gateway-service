@@ -4,6 +4,17 @@ server:
 spring:
   application:
     name: gateway
+  config:
+    # Config Server가 없어도 뜨게 optional
+    import: "optional:configserver:"
+  reactor:
+    # Reactor 체인에서 traceId(MDC/Observation)를 읽기 위해 필요 (Step 2)
+    context-propagation: auto
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
   cloud:
     gateway:
       server:
@@ -20,10 +31,18 @@ spring:
               filters:
                 - StripPrefix=1
 
+# 게이트웨이 자체 설정 (NirvanaGatewayProperties). 하위 항목은 각 Step에서 채운다.
+# gateway:
+#   jwt:            # Step 4
+#   internal-token: # Step 7
+#   auth:           # Step 5
+#   redis:          # Step 6
+#   rate-limit:     # Step 8
+
 eureka:
   client:
     service-url:
-      defaultZone: http://eureka:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://eureka:8761/eureka/}
   instance:
     prefer-ip-address: true
 
