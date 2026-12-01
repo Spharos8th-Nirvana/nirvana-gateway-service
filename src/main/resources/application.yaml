@@ -4,26 +4,119 @@ server:
 spring:
   application:
     name: gateway
+  config:
+    # Config Server가 없어도 뜨게 optional
+    import: "optional:configserver:"
+  reactor:
+    # Reactor 체인에서 traceId(MDC/Observation)를 읽기 위해 필요 (Step 2)
+    context-propagation: auto
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
   cloud:
     gateway:
       server:
         webflux:
+          # CORS는 게이트웨이에서만 처리한다 (AUTH-97). 하위 서비스에는 CORS 설정을 넣지 않는다.
+          # - 허용 Origin은 프론트 주소만 정확히 적는다. 여러 개면 쉼표로 구분
+          # - *, allowed-origin-patterns, allow-credentials: true 는 기동 실패 (CorsConfigurationValidator)
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/api/**]':
+                allowed-origins: ${GATEWAY_ALLOWED_ORIGINS:http://localhost:3000}
+                allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+                allowed-headers: Authorization,Content-Type
+                allow-credentials: false
+                max-age: 1800
+          # 하위 서비스가 실수로 CORS 헤더를 붙여도 하나만 남긴다
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+          # 하위 서비스 연결 3초, 응답 10초를 넘기면 503 / 504 (GatewayErrorWebExceptionHandler)
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 10s
+          # 서비스 이름으로 자동 라우트를 만들지 않는다. /{서비스}/internal/** 이 바깥에 열리는 것을 막기 위함
           discovery:
             locator:
-              enabled: true
-              lower-case-service-id: true
+              enabled: false
+          # 리소스별 라우트. 서비스가 /api/v1/{리소스}/... 전체 경로를 매핑하므로 StripPrefix를 쓰지 않는다.
+          # - 모든 라우트에 metadata.target-service 필수 (내부 토큰 aud, Swagger 대상 목록에 사용)
+          # - Path에 internal 이 들어가면 기동 실패 (RouteDefinitionValidator)
+          # - 새 리소스가 생기면 여기에 추가. 빠뜨리면 404
+          # - 리소스 목록 기준: 팀 라우팅 등록표 (초안 리소스 포함)
           routes:
+            - id: auth-login              # 로그인 요청 제한 전용 (Step 8). 반드시 auth-service보다 위
+              uri: lb://auth-service
+              metadata:
+                target-service: auth-service
+              predicates:
+                - Method=POST
+                - Path=/api/v1/auth/login,/api/v1/auth/operators/login,/api/v1/auth/admins/login
+            - id: auth-service
+              uri: lb://auth-service
+              metadata:
+                target-service: auth-service
+              predicates:
+                - Path=/api/v1/auth/**
             - id: member-service
               uri: lb://member-service
+              metadata:
+                target-service: member-service
               predicates:
-                - Path=/member-service/**
-              filters:
-                - StripPrefix=1
+                - Path=/api/v1/profiles/**,/api/v1/favorites/**,/api/v1/temple-staff/**
+            - id: community-service
+              uri: lb://community-service
+              metadata:
+                target-service: community-service
+              predicates:
+                - Path=/api/v1/boards/**,/api/v1/posts/**,/api/v1/comments/**,/api/v1/reviews/**,/api/v1/reports/**,/api/v1/temple-board-tabs/**,/api/v1/admin/boards/**,/api/v1/admin/categories/**,/api/v1/admin/posts/**,/api/v1/admin/reports/**
+            - id: program-temple-service
+              uri: lb://program-temple-service
+              metadata:
+                target-service: program-temple-service
+              predicates:
+                - Path=/api/v1/temples/**,/api/v1/regions/**,/api/v1/programs/**,/api/v1/admin/temples/**,/api/v1/admin/business-verifications/**,/api/v1/admin/programs/**,/api/v1/admin/stamp-designs/**
+            - id: booking-payment-service
+              uri: lb://booking-payment-service
+              metadata:
+                target-service: booking-payment-service
+              predicates:
+                - Path=/api/v1/bookings/**,/api/v1/booking-terms/**,/api/v1/payments/**,/api/v1/admin/bookings/**,/api/v1/admin/booking-terms/**,/api/v1/admin/payments/**,/api/v1/admin/payment-refunds/**
+            - id: media-service
+              uri: lb://media-service
+              metadata:
+                target-service: media-service
+              predicates:
+                - Path=/api/v1/media/**,/api/v1/admin/media/**
+            - id: notification-service    # 서비스 이름 가칭
+              uri: lb://notification-service
+              metadata:
+                target-service: notification-service
+              predicates:
+                - Path=/api/v1/notifications/**,/api/v1/notification-settings/**,/api/v1/admin/notification-templates/**,/api/v1/admin/notification-deliveries/**
+            - id: guidance-service        # 서비스 이름 가칭
+              uri: lb://guidance-service
+              metadata:
+                target-service: guidance-service
+              predicates:
+                - Path=/api/v1/inquiry-rooms/**
+            # passports, admin/stamps 는 대상 서비스 미확정 (passport-service / program-temple-service). 확정 후 추가
+
+# 게이트웨이 자체 설정 (NirvanaGatewayProperties). 하위 항목은 각 Step에서 채운다.
+# gateway:
+#   jwt:            # Step 4
+#   internal-token: # Step 7
+#   auth:           # Step 5
+#   redis:          # Step 6
+#   rate-limit:     # Step 8
 
 eureka:
   client:
     service-url:
-      defaultZone: http://eureka:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://eureka:8761/eureka/}
   instance:
     prefer-ip-address: true
 
