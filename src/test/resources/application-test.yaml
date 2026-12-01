@@ -3,6 +3,12 @@ spring:
   cloud:
     config:
       enabled: false
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            # 504 테스트를 빠르게 하려고 줄임 (FakeDownstream 지연 2초)
+            response-timeout: 1s
     discovery:
       client:
         simple:

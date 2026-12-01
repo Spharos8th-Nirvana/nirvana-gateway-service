@@ -19,6 +19,10 @@ spring:
     gateway:
       server:
         webflux:
+          # 하위 서비스 연결 3초, 응답 10초를 넘기면 503 / 504 (GatewayErrorWebExceptionHandler)
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 10s
           # 서비스 이름으로 자동 라우트를 만들지 않는다. /{서비스}/internal/** 이 바깥에 열리는 것을 막기 위함
           discovery:
             locator:

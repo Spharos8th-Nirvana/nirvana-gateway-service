@@ -19,6 +19,7 @@ import com.sun.net.httpserver.HttpServer;
  * { "method": "GET", "path": "/api/v1/...", "query": "a=1", "headers": { "x-user-id": "..." } }
  * </pre>
  * 헤더 이름은 소문자로 바꾸고, 같은 이름이 여러 개면 쉼표로 잇는다.
+ * 쿼리 {@code fake-status}로 응답 상태를, {@code fake-delay-ms}로 응답 지연을 정할 수 있다.
  */
 public final class FakeDownstream {
 
@@ -66,7 +67,30 @@ public final class FakeDownstream {
 				+ ",\"path\":" + quote(exchange.getRequestURI().getRawPath())
 				+ ",\"query\":" + quote(exchange.getRequestURI().getRawQuery())
 				+ ",\"headers\":" + headerJson + "}";
-		respond(exchange, 200, body);
+		String query = exchange.getRequestURI().getRawQuery();
+		int delayMs = intParam(query, "fake-delay-ms", 0);
+		if (delayMs > 0) {
+			try {
+				Thread.sleep(delayMs);
+			}
+			catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		}
+		respond(exchange, intParam(query, "fake-status", 200), body);
+	}
+
+	/** 쿼리 파라미터로 응답을 조절한다: {@code fake-status=400}, {@code fake-delay-ms=2000} */
+	private static int intParam(String query, String name, int defaultValue) {
+		if (query == null) {
+			return defaultValue;
+		}
+		for (String pair : query.split("&")) {
+			if (pair.startsWith(name + "=")) {
+				return Integer.parseInt(pair.substring(name.length() + 1));
+			}
+		}
+		return defaultValue;
 	}
 
 	private static void respond(HttpExchange exchange, int status, String body) throws IOException {
