@@ -27,6 +27,7 @@ public class AccessPolicy {
 	private final List<AccessRule> publicRules;
 	private final List<AccessRule> protectedOverrides;
 	private final List<AccessRule> adminRules;
+	private final List<AccessRule> withdrawalPendingAllowed;
 
 	@Autowired
 	public AccessPolicy(NirvanaGatewayProperties properties) {
@@ -37,6 +38,12 @@ public class AccessPolicy {
 		this.publicRules = auth.publicPaths().stream().map(AccessRule::parse).toList();
 		this.protectedOverrides = auth.protectedOverrides().stream().map(AccessRule::parse).toList();
 		this.adminRules = auth.adminPaths().stream().map(AccessRule::parse).toList();
+		this.withdrawalPendingAllowed = auth.withdrawalPendingAllowed().stream().map(AccessRule::parse).toList();
+	}
+
+	/** 탈퇴 유예 계정이 호출해도 되는 경로인지 (로그아웃, 재발급, 내 계정 조회, 탈퇴 취소) */
+	public boolean isWithdrawalPendingAllowed(HttpMethod method, PathContainer path) {
+		return anyMatch(withdrawalPendingAllowed, method, path);
 	}
 
 	public Access decide(HttpMethod method, PathContainer path) {

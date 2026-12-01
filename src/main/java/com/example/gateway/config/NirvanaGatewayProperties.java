@@ -64,16 +64,22 @@ public record NirvanaGatewayProperties(
 	 * @param publicPaths        토큰 없이 통과하는 경로. 여기 없으면 보호 경로
 	 * @param protectedOverrides 공개 경로 패턴에 걸리지만 보호해야 하는 경로 (예: GET /api/v1/temples/me)
 	 * @param adminPaths         ADMIN만 통과하는 경로. 공개 경로보다 우선
+	 * @param withdrawalPendingAllowed 탈퇴 유예 계정이 쓸 수 있는 보호 경로 (Step 6). 그 밖은 403 ACCOUNT_WITHDRAWAL_PENDING
 	 */
 	public record Auth(
 			@DefaultValue List<@NotBlank String> publicPaths,
 			@DefaultValue List<@NotBlank String> protectedOverrides,
-			@DefaultValue List<@NotBlank String> adminPaths
+			@DefaultValue List<@NotBlank String> adminPaths,
+			@DefaultValue List<@NotBlank String> withdrawalPendingAllowed
 	) {
 	}
 
-	/** Redis 차단 확인 설정 (Step 6). */
-	public record Redis() {
+	/**
+	 * Redis 차단 확인 설정 (Step 6).
+	 *
+	 * @param blocklistTimeout 차단 확인 조회 제한 시간. 넘기면 보호 경로는 503
+	 */
+	public record Redis(@NotNull @DefaultValue("500ms") Duration blocklistTimeout) {
 	}
 
 	/** 로그인 요청 제한 설정 (Step 8). */

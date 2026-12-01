@@ -19,7 +19,8 @@ class AccessPolicyTest {
 	private final AccessPolicy policy = new AccessPolicy(new NirvanaGatewayProperties.Auth(
 			List.of("GET /api/v1/temples/**", "post  /api/v1/auth/login", "/api/v1/admin/notices/**"),
 			List.of("GET /api/v1/temples/me"),
-			List.of("/api/v1/admin/**")));
+			List.of("/api/v1/admin/**"),
+			List.of("DELETE /api/v1/auth/me/withdrawal")));
 
 	@Test
 	void 공개_보호_관리자_판정() {
@@ -36,10 +37,16 @@ class AccessPolicyTest {
 		assertThat(decide(HttpMethod.GET, "/api/v1/admin/notices/1")).isEqualTo(Access.ADMIN);
 	}
 
+	@Test
+	void 탈퇴유예_허용경로() {
+		assertThat(policy.isWithdrawalPendingAllowed(HttpMethod.DELETE, PathContainer.parsePath("/api/v1/auth/me/withdrawal"))).isTrue();
+		assertThat(policy.isWithdrawalPendingAllowed(HttpMethod.GET, PathContainer.parsePath("/api/v1/bookings"))).isFalse();
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"GET", "GET api/v1/x", "FETCH /api/v1/x", "GET /a /b", "/api/{bad"})
 	void 규칙_형식이_틀리면_기동_실패(String rule) {
-		assertThatThrownBy(() -> new AccessPolicy(new NirvanaGatewayProperties.Auth(List.of(rule), List.of(), List.of())))
+		assertThatThrownBy(() -> new AccessPolicy(new NirvanaGatewayProperties.Auth(List.of(rule), List.of(), List.of(), List.of())))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageContaining(rule);
 	}

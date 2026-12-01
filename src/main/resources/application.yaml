@@ -148,8 +148,17 @@ gateway:
       - GET /api/v1/reviews/me
     admin-paths:
       - /api/v1/admin/**
+    # 탈퇴 유예 계정(auth:withdrawal-pending)이 쓸 수 있는 보호 경로. 나머지는 403 ACCOUNT_WITHDRAWAL_PENDING (AUTH-76·77)
+    # 로그인은 공개 경로라 따로 적지 않는다
+    withdrawal-pending-allowed:
+      - POST /api/v1/auth/logout
+      - POST /api/v1/auth/token/refresh
+      - GET /api/v1/auth/me
+      - DELETE /api/v1/auth/me/withdrawal
+  # 차단 키(auth:revoked-sid, blocked-account, withdrawal-pending) 조회 제한 시간. 넘기거나 실패하면 보호 경로는 503
+  redis:
+    blocklist-timeout: 500ms
 #   internal-token: # Step 7
-#   redis:          # Step 6
 #   rate-limit:     # Step 8
 
 eureka:
