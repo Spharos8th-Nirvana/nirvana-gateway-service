@@ -1,6 +1,12 @@
 package com.example.gateway.config;
 
+import java.time.Duration;
+import java.util.List;
+
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -22,8 +28,30 @@ public record NirvanaGatewayProperties(
 		@Valid @DefaultValue RateLimit rateLimit
 ) {
 
-	/** 액세스 토큰 검증 설정 (Step 4). */
-	public record Jwt() {
+	/**
+	 * 액세스 토큰 검증 설정 (Step 4).
+	 *
+	 * @param issuer     auth 서비스가 넣는 {@code iss}와 같아야 한다
+	 * @param publicKeys auth 서명 공개키 목록. 여러 개면 키 교체 기간. 하나도 없으면 기동 실패
+	 * @param clockSkew  만료 판정 시 허용하는 시계 차이
+	 */
+	public record Jwt(
+			@NotBlank @DefaultValue("auth-service") String issuer,
+			@NotEmpty List<@Valid PublicKey> publicKeys,
+			@NotNull @DefaultValue("30s") Duration clockSkew
+	) {
+
+		/**
+		 * @param kid       JWT 헤더의 kid
+		 * @param publicKey X.509 PEM 공개키({@code -----BEGIN PUBLIC KEY-----}). 줄바꿈 대신 {@code \n} 문자열도 허용
+		 */
+		public record PublicKey(@NotBlank String kid, @NotBlank String publicKey) {
+
+			@Override
+			public String toString() {
+				return "PublicKey[kid=" + kid + "]";
+			}
+		}
 	}
 
 	/** 내부 토큰 발급 설정 (Step 7). */
