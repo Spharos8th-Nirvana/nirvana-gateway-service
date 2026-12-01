@@ -5,21 +5,15 @@ import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.webflux.error.ErrorWebExceptionHandler;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 
-import io.micrometer.tracing.TraceContext;
-import io.micrometer.tracing.Tracer;
 import reactor.core.publisher.Mono;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 게이트웨이에서 생긴 오류를 {@code {success:false, data:null, error:{code, message, traceId}}}로 응답한다.
@@ -32,12 +26,10 @@ public class GatewayErrorWebExceptionHandler implements ErrorWebExceptionHandler
 
 	private static final Logger log = LoggerFactory.getLogger(GatewayErrorWebExceptionHandler.class);
 
-	private final JsonMapper jsonMapper;
-	private final ObjectProvider<Tracer> tracer;
+	private final ErrorResponseWriter writer;
 
-	public GatewayErrorWebExceptionHandler(JsonMapper jsonMapper, ObjectProvider<Tracer> tracer) {
-		this.jsonMapper = jsonMapper;
-		this.tracer = tracer;
+	public GatewayErrorWebExceptionHandler(ErrorResponseWriter writer) {
+		this.writer = writer;
 	}
 
 	@Override
@@ -49,15 +41,7 @@ public class GatewayErrorWebExceptionHandler implements ErrorWebExceptionHandler
 
 		ErrorResolution resolved = resolve(ex);
 		log(exchange, resolved, ex);
-
-		ApiResponse<Void> body = ApiResponse.failure(resolved.code().name(), resolved.code().message(), currentTraceId());
-		byte[] bytes = jsonMapper.writeValueAsBytes(body);
-
-		response.setStatusCode(resolved.status());
-		response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
-		response.getHeaders().setContentLength(bytes.length);
-		DataBuffer buffer = response.bufferFactory().wrap(bytes);
-		return response.writeWith(Mono.just(buffer));
+		return writer.write(response, resolved.code(), resolved.status());
 	}
 
 	/** 예외(원인 포함)를 오류 코드와 응답 상태로 바꾼다. */
@@ -109,14 +93,6 @@ public class GatewayErrorWebExceptionHandler implements ErrorWebExceptionHandler
 		}
 	}
 
-	private String currentTraceId() {
-		Tracer current = tracer.getIfAvailable();
-		if (current == null) {
-			return null;
-		}
-		TraceContext context = current.currentTraceContext().context();
-		return context != null ? context.traceId() : null;
-	}
 
 	record ErrorResolution(GatewayErrorCode code, HttpStatusCode status) {
 
