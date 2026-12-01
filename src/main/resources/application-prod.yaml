@@ -1,0 +1,5 @@
+# 운영 프로필: --spring.profiles.active=prod (SPRING_PROFILES_ACTIVE=prod)
+gateway:
+  swagger:
+    # 운영에서는 Swagger UI와 /service-docs/** 를 끈다
+    enabled: false
