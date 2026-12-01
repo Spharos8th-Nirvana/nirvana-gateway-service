@@ -20,6 +20,7 @@ import com.sun.net.httpserver.HttpServer;
  * </pre>
  * 헤더 이름은 소문자로 바꾸고, 같은 이름이 여러 개면 쉼표로 잇는다.
  * 쿼리 {@code fake-status}로 응답 상태를, {@code fake-delay-ms}로 응답 지연을 정할 수 있다.
+ * {@code fake-cors=true}이면 {@code Access-Control-Allow-Origin: *}을 붙인다.
  */
 public final class FakeDownstream {
 
@@ -76,6 +77,10 @@ public final class FakeDownstream {
 			catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
+		}
+		if (query != null && query.contains("fake-cors=true")) {
+			// 하위 서비스가 실수로 CORS 헤더를 붙인 경우
+			exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
 		}
 		respond(exchange, intParam(query, "fake-status", 200), body);
 	}
