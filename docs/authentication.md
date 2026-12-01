@@ -76,3 +76,26 @@ HS256은 검증할 수 있는 키가 곧 서명할 수 있는 키다. RS256은 �
 | `INTERNAL_TOKEN_SECRET` | 공유 시크릿(32자 이상). 모든 서비스가 같은 이름·같은 값. 환경변수(secret)로만 넣는다. 생성 예: `openssl rand -base64 48` |
 
 공개키나 시크릿이 없거나 형식이 틀리면 게이트웨이는 기동하지 않는다.
+
+## 5. 개발 중 테스트
+
+| 상황 | 로그인 필요 | 방법 |
+|---|---|---|
+| 공개 경로 (가입, 로그인, 조회 공개 경로) | 아니요 | 그냥 호출 |
+| 서비스 하나만 로컬에서 직접 호출 | 아니요 | 게이트웨이 없이 아래 헤더 3개를 붙인다 |
+| Swagger로 게이트웨이를 거쳐 호출 | 한 번 | 로그인 실행 → 응답의 `accessToken` 복사 → Authorize에 붙여 넣기. 새로고침해도 유지된다(`persistAuthorization`) |
+
+서비스 직접 호출 예시:
+
+```bash
+curl http://localhost:8081/api/v1/profiles/me \
+  -H "X-User-Id: 11111111-1111-1111-1111-111111111111" \
+  -H "X-Account-Type: USER" \
+  -H "X-Internal-Token: {로컬 INTERNAL_TOKEN_SECRET 값}"
+```
+
+**개발 환경 권장 설정**
+
+- 로컬·개발 서버의 auth에 `AUTH_JWT_ACCESS_TOKEN_TTL=12h`를 넣으면 토큰이 자주 만료되지 않는다. 운영은 기본값 15분을 유지한다.
+- Swagger의 Authorize 버튼은 각 서비스 OpenAPI 설정에 `bearerAuth` 보안 스키마가 있어야 보인다.
+- 게이트웨이에 인증을 건너뛰는 개발용 스위치는 두지 않는다. 실수로 운영에 켜지면 인증이 통째로 꺼진다.
