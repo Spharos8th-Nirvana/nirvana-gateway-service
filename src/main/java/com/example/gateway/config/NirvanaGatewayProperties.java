@@ -54,8 +54,18 @@ public record NirvanaGatewayProperties(
 		}
 	}
 
-	/** 내부 토큰 발급 설정 (Step 7). */
-	public record InternalToken() {
+	/**
+	 * 하위 서비스로 보내는 내부 인증 설정 (Step 7, 12/01 결정: 공유 시크릿).
+	 *
+	 * @param secret 모든 서비스가 같은 값을 갖는 공유 시크릿. {@code X-Internal-Token} 헤더 값.
+	 *               없거나 32자 미만이면 기동 실패. 검사는 값이 로그에 찍히지 않도록 DownstreamIdentityFilter에서 한다
+	 */
+	public record InternalToken(String secret) {
+
+		@Override
+		public String toString() {
+			return "InternalToken[secret=****]";
+		}
 	}
 
 	/**

@@ -158,7 +158,10 @@ gateway:
   # 차단 키(auth:revoked-sid, blocked-account, withdrawal-pending) 조회 제한 시간. 넘기거나 실패하면 보호 경로는 503
   redis:
     blocklist-timeout: 500ms
-#   internal-token: # Step 7
+  # 하위 서비스로 보내는 공유 시크릿(X-Internal-Token). 모든 서비스가 같은 INTERNAL_TOKEN_SECRET을 쓴다
+  # 환경변수(secret)로만 넣고 config-repo에 올리지 않는다. 없거나 32자 미만이면 기동 실패
+  internal-token:
+    secret: ${INTERNAL_TOKEN_SECRET:}
 #   rate-limit:     # Step 8
 
 eureka:

@@ -37,6 +37,9 @@ public abstract class GatewayIntegrationTestSupport {
 			"notification-service",
 			"guidance-service");
 
+	/** 테스트용 공유 시크릿 (X-Internal-Token) */
+	public static final String INTERNAL_SECRET = "test-internal-secret-0123456789abcdef";
+
 	@SuppressWarnings("resource")
 	protected static final GenericContainer<?> REDIS =
 			new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
@@ -65,6 +68,7 @@ public abstract class GatewayIntegrationTestSupport {
 		}
 		registry.add("gateway.jwt.public-keys[0].kid", () -> TestJwt.KID);
 		registry.add("gateway.jwt.public-keys[0].public-key", TestJwt::publicKeyPem);
+		registry.add("gateway.internal-token.secret", () -> INTERNAL_SECRET);
 		registry.add("spring.data.redis.host", REDIS::getHost);
 		registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
 	}

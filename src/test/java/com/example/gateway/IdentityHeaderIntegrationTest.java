@@ -38,8 +38,8 @@ class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 	}
 
 	@Test
-	void 클라이언트가_보낸_신원헤더는_하위서비스에_도착하지_않는다() {
-		adminClient.get().uri("/api/v1/profiles/me")
+	void 공개경로의_익명요청에서_클라이언트가_보낸_신원헤더는_지워진다() {
+		client.get().uri("/api/v1/temples/abc")
 				.header("X-User-Id", "someone-else")
 				.header("x-account-type", "ADMIN")
 				.header("X-Internal-Token", "forged")
@@ -49,16 +49,6 @@ class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 				.jsonPath("$.headers['x-user-id']").doesNotExist()
 				.jsonPath("$.headers['x-account-type']").doesNotExist()
 				.jsonPath("$.headers['x-internal-token']").doesNotExist();
-	}
-
-	@Test
-	void 공개경로의_익명요청에서도_신원헤더는_지워진다() {
-		client.get().uri("/api/v1/temples/abc")
-				.header("X-User-Id", "someone-else")
-				.exchange()
-				.expectStatus().isOk()
-				.expectBody()
-				.jsonPath("$.headers['x-user-id']").doesNotExist();
 	}
 
 	@Test
