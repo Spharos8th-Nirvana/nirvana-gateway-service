@@ -15,6 +15,10 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Redis가 응답하지 않을 때 기본 60초를 기다리지 않게 한다.
+      # 로그인 요청 제한은 이 시간 뒤 제한 없이 통과(fail-open), 차단 확인은 blocklist-timeout(500ms)이 먼저 걸린다
+      timeout: 1s
+      connect-timeout: 1s
   cloud:
     gateway:
       server:
@@ -55,6 +59,15 @@ spring:
               predicates:
                 - Method=POST
                 - Path=/api/v1/auth/login,/api/v1/auth/operators/login,/api/v1/auth/admins/login
+              # IP당 1분 20회 (결정 11): 요청 1번에 토큰 3개, 1초에 1개 충전 → 3초에 1번. 처음엔 연속 20번
+              # 초과 시 429 RATE_LIMITED (RateLimitedResponseFilter). Redis 장애 시에는 제한 없이 통과(fail-open)
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@clientIpKeyResolver}"
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 3
             - id: auth-service
               uri: lb://auth-service
               metadata:
@@ -162,7 +175,12 @@ gateway:
   # 환경변수(secret)로만 넣고 config-repo에 올리지 않는다. 없거나 32자 미만이면 기동 실패
   internal-token:
     secret: ${INTERNAL_TOKEN_SECRET:}
-#   rate-limit:     # Step 8
+  # 로그인 요청 제한의 클라이언트 IP 판별
+  # - x-forwarded-for-1 (기본): 프록시 1단(운영 ALB)이 X-Forwarded-For 맨 뒤에 붙인 주소. 헤더가 없으면 연결 주소
+  # - remote-address: 연결 주소. 앞단 프록시가 없을 때
+  # 운영 EC2의 8080은 ALB에서만 받아야 한다(우회 접속 시 X-Forwarded-For 위조 가능)
+  rate-limit:
+    client-ip: x-forwarded-for-1
 
 eureka:
   client:

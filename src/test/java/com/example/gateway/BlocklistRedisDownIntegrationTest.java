@@ -42,6 +42,14 @@ class BlocklistRedisDownIntegrationTest extends GatewayIntegrationTestSupport {
 	}
 
 	@Test
+	void Redis_장애시_로그인_요청제한은_통과하고_오래_기다리지_않는다() {
+		client.mutate().responseTimeout(java.time.Duration.ofSeconds(5)).build()
+				.post().uri("/api/v1/auth/login")
+				.exchange()
+				.expectStatus().isOk();
+	}
+
+	@Test
 	void 토큰이_없는_공개경로는_Redis를_읽지_않는다() {
 		client.get().uri("/api/v1/temples/abc").exchange().expectStatus().isOk();
 	}

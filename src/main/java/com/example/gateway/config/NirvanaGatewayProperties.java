@@ -92,7 +92,21 @@ public record NirvanaGatewayProperties(
 	public record Redis(@NotNull @DefaultValue("500ms") Duration blocklistTimeout) {
 	}
 
-	/** 로그인 요청 제한 설정 (Step 8). */
-	public record RateLimit() {
+	/**
+	 * 로그인 요청 제한 설정 (Step 8).
+	 *
+	 * @param clientIp 요청 제한에 쓸 클라이언트 IP를 고르는 방법
+	 */
+	public record RateLimit(@NotNull @DefaultValue("x-forwarded-for-1") ClientIp clientIp) {
+
+		public enum ClientIp {
+			/** 연결된 주소. 앞단 프록시가 없을 때 */
+			REMOTE_ADDRESS,
+			/**
+			 * 프록시 1단(운영 ALB)이 X-Forwarded-For 맨 뒤에 붙인 주소. 헤더가 없으면 연결된 주소.
+			 * 첫 값은 클라이언트가 위조할 수 있어 쓰지 않는다.
+			 */
+			X_FORWARDED_FOR_1
+		}
 	}
 }
