@@ -58,8 +58,18 @@ public record NirvanaGatewayProperties(
 	public record InternalToken() {
 	}
 
-	/** 공개/보호 경로, 관리자 경로 설정 (Step 5). */
-	public record Auth() {
+	/**
+	 * 공개/보호 경로, 관리자 경로 설정 (Step 5). 각 항목은 {@code "메서드 경로패턴"} 또는 {@code "경로패턴"}(모든 메서드).
+	 *
+	 * @param publicPaths        토큰 없이 통과하는 경로. 여기 없으면 보호 경로
+	 * @param protectedOverrides 공개 경로 패턴에 걸리지만 보호해야 하는 경로 (예: GET /api/v1/temples/me)
+	 * @param adminPaths         ADMIN만 통과하는 경로. 공개 경로보다 우선
+	 */
+	public record Auth(
+			@DefaultValue List<@NotBlank String> publicPaths,
+			@DefaultValue List<@NotBlank String> protectedOverrides,
+			@DefaultValue List<@NotBlank String> adminPaths
+	) {
 	}
 
 	/** Redis 차단 확인 설정 (Step 6). */

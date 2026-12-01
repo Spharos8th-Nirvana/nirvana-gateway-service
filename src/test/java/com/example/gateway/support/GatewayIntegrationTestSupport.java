@@ -3,6 +3,7 @@ package com.example.gateway.support;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.http.HttpHeaders;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -32,7 +33,11 @@ public abstract class GatewayIntegrationTestSupport {
 	@LocalServerPort
 	protected int port;
 
+	/** 토큰 없는 클라이언트 */
 	protected WebTestClient client;
+
+	/** 유효한 ADMIN 토큰을 기본으로 붙이는 클라이언트. 인증과 상관없는 동작(라우팅, 오류 형식 등)을 볼 때 쓴다 */
+	protected WebTestClient adminClient;
 
 	@DynamicPropertySource
 	static void downstreamInstances(DynamicPropertyRegistry registry) {
@@ -48,6 +53,9 @@ public abstract class GatewayIntegrationTestSupport {
 	void setUpClient() {
 		client = WebTestClient.bindToServer()
 				.baseUrl("http://localhost:" + port)
+				.build();
+		adminClient = client.mutate()
+				.defaultHeader(HttpHeaders.AUTHORIZATION, TestJwt.token().claim("accountType", "ADMIN").bearer())
 				.build();
 	}
 }

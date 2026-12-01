@@ -35,7 +35,7 @@ class CorsIntegrationTest extends GatewayIntegrationTestSupport {
 
 	@Test
 	void 허용된_Origin의_실제요청에는_허용헤더가_하나() {
-		WebTestClient.ResponseSpec response = client.get().uri("/api/v1/bookings")
+		WebTestClient.ResponseSpec response = adminClient.get().uri("/api/v1/bookings")
 				.header(HttpHeaders.ORIGIN, FRONT)
 				.exchange()
 				.expectStatus().isOk();
@@ -44,7 +44,7 @@ class CorsIntegrationTest extends GatewayIntegrationTestSupport {
 
 	@Test
 	void 하위서비스가_CORS헤더를_붙여도_게이트웨이_값_하나만_남는다() {
-		WebTestClient.ResponseSpec response = client.get().uri("/api/v1/bookings?fake-cors=true")
+		WebTestClient.ResponseSpec response = adminClient.get().uri("/api/v1/bookings?fake-cors=true")
 				.header(HttpHeaders.ORIGIN, FRONT)
 				.exchange()
 				.expectStatus().isOk();

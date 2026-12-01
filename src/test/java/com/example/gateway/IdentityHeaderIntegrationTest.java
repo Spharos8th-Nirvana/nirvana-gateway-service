@@ -12,7 +12,7 @@ import com.example.gateway.support.GatewayIntegrationTestSupport;
 import com.example.gateway.support.TestJwt;
 
 /**
- * Step 4: 클라이언트가 보낸 신원 헤더는 지우고, 토큰 검증 결과는 저장만 한다(막지 않음).
+ * Step 4: 클라이언트가 보낸 신원 헤더는 지우고, 토큰 검증 결과를 저장한다.
  */
 class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 
@@ -39,7 +39,7 @@ class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 
 	@Test
 	void 클라이언트가_보낸_신원헤더는_하위서비스에_도착하지_않는다() {
-		client.get().uri("/api/v1/profiles/me")
+		adminClient.get().uri("/api/v1/profiles/me")
 				.header("X-User-Id", "someone-else")
 				.header("x-account-type", "ADMIN")
 				.header("X-Internal-Token", "forged")
@@ -52,11 +52,13 @@ class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 	}
 
 	@Test
-	void 잘못된_토큰이어도_이_단계에서는_막지_않는다() {
-		client.get().uri("/api/v1/profiles/me")
-				.header(HttpHeaders.AUTHORIZATION, "Bearer garbage")
+	void 공개경로의_익명요청에서도_신원헤더는_지워진다() {
+		client.get().uri("/api/v1/temples/abc")
+				.header("X-User-Id", "someone-else")
 				.exchange()
-				.expectStatus().isOk();
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.headers['x-user-id']").doesNotExist();
 	}
 
 	@Test
@@ -67,14 +69,5 @@ class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 				.expectStatus().isOk()
 				.expectBody()
 				.jsonPath("$.headers['x-test-token-status']").isEqualTo("VALID:acc-42");
-	}
-
-	@Test
-	void 토큰이_없으면_NONE이_저장된다() {
-		client.get().uri("/test/token/x")
-				.exchange()
-				.expectStatus().isOk()
-				.expectBody()
-				.jsonPath("$.headers['x-test-token-status']").isEqualTo("NONE");
 	}
 }
