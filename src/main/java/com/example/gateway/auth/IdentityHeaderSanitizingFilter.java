@@ -24,8 +24,10 @@ public class IdentityHeaderSanitizingFilter implements GlobalFilter, Ordered {
 	public static final String USER_ID = "X-User-Id";
 	public static final String ACCOUNT_TYPE = "X-Account-Type";
 	public static final String INTERNAL_TOKEN = "X-Internal-Token";
+	/** JWT sid. auth가 비밀번호 변경(AUTH-74) 때 요청한 브라우저 세션을 알아내는 데 쓴다 */
+	public static final String SESSION_ID = "X-Session-Id";
 
-	static final List<String> IDENTITY_HEADERS = List.of(USER_ID, ACCOUNT_TYPE, INTERNAL_TOKEN);
+	static final List<String> IDENTITY_HEADERS = List.of(USER_ID, ACCOUNT_TYPE, INTERNAL_TOKEN, SESSION_ID);
 
 	@Override
 	public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {

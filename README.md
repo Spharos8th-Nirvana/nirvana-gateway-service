@@ -77,10 +77,10 @@
 
 | 순서 | 필터 | 역할 | 막을 때 |
 |---|---|---|---|
-| -200 | `IdentityHeaderSanitizingFilter` | 클라이언트가 보낸 `X-User-Id`, `X-Account-Type`, `X-Internal-Token` 삭제 | |
+| -200 | `IdentityHeaderSanitizingFilter` | 클라이언트가 보낸 `X-User-Id`, `X-Account-Type`, `X-Internal-Token`, `X-Session-Id` 삭제 | |
 | -190 | `AccessTokenResolvingFilter` | `Authorization: Bearer` 검증(RS256, kid, iss, type, 만료). 결과만 저장 | |
 | -170 | `AuthorizationFilter` | 경로 정규화 확인, 공개/보호/관리자 판정, Redis 차단 확인 | 400 / 401 / 403 / 503 |
-| -160 | `DownstreamIdentityFilter` | `Authorization` 삭제, 인증된 요청에 신원 헤더와 공유 시크릿 추가 | |
+| -160 | `DownstreamIdentityFilter` | `Authorization` 삭제, 인증된 요청에 신원 헤더, 세션 ID(`X-Session-Id`), 공유 시크릿 추가 | |
 | -150 | `RateLimitedResponseFilter` | 요청 제한 429를 공통 오류 형식으로 변환 | |
 | 라우트 | `RequestRateLimiter` (`auth-login`만) | 로그인 3종 IP당 1분 20회 | 429 |
 

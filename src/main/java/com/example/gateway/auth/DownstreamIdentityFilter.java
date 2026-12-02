@@ -17,8 +17,9 @@ import reactor.core.publisher.Mono;
  * 하위 서비스로 넘길 헤더를 정리한다 (AUTH-36, 12/01 결정 34: 공유 시크릿).
  * <ul>
  *     <li>모든 요청에서 {@code Authorization}을 지운다. 하위 서비스는 액세스 토큰을 보지 않는다.</li>
- *     <li>인증·차단 확인을 통과한 요청에만 {@code X-User-Id}, {@code X-Account-Type}, {@code X-Internal-Token}(공유 시크릿)을 붙인다.</li>
- *     <li>익명 요청(공개 경로)에는 세 헤더가 모두 없다. 클라이언트가 보낸 값은 {@link IdentityHeaderSanitizingFilter}가 이미 지웠다.</li>
+ *     <li>인증·차단 확인을 통과한 요청에만 {@code X-User-Id}, {@code X-Account-Type}, {@code X-Internal-Token}(공유 시크릿),
+ *     {@code X-Session-Id}(JWT sid)를 붙인다.</li>
+ *     <li>익명 요청(공개 경로)에는 네 헤더가 모두 없다. 클라이언트가 보낸 값은 {@link IdentityHeaderSanitizingFilter}가 이미 지웠다.</li>
  * </ul>
  */
 @Component
@@ -57,6 +58,7 @@ public class DownstreamIdentityFilter implements GlobalFilter, Ordered {
 						headers.set(IdentityHeaderSanitizingFilter.USER_ID, account.accountId());
 						headers.set(IdentityHeaderSanitizingFilter.ACCOUNT_TYPE, account.accountType().name());
 						headers.set(IdentityHeaderSanitizingFilter.INTERNAL_TOKEN, secret);
+						headers.set(IdentityHeaderSanitizingFilter.SESSION_ID, account.sessionId());
 					}
 				})
 				.build();

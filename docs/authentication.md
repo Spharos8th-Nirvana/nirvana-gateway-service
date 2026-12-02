@@ -49,7 +49,7 @@ HS256은 검증할 수 있는 키가 곧 서명할 수 있는 키다. RS256은 �
 
 **지킬 것**
 
-- 게이트웨이는 클라이언트가 보낸 `X-User-Id`, `X-Account-Type`, `X-Internal-Token`을 조건 없이 지운다.
+- 게이트웨이는 클라이언트가 보낸 `X-User-Id`, `X-Account-Type`, `X-Internal-Token`, `X-Session-Id`를 조건 없이 지운다.
 - 시크릿은 환경변수(secret)로만 두고 config-repo나 로그에 남기지 않는다.
 - 하위 서비스 포트는 외부에 열지 않는다.
 
@@ -60,10 +60,11 @@ HS256은 검증할 수 있는 키가 곧 서명할 수 있는 키다. RS256은 �
 | `X-User-Id` | 계정 UUID (액세스 토큰 `sub`) |
 | `X-Account-Type` | `USER` / `OPERATOR` / `ADMIN` |
 | `X-Internal-Token` | 공유 시크릿 |
+| `X-Session-Id` | 로그인 세션 ID (액세스 토큰 `sid`). auth가 비밀번호 변경 때 요청한 브라우저 세션을 알아내는 데 쓴다. 다른 서비스는 읽지 않아도 된다 |
 
 - `Authorization`은 하위 서비스로 전달하지 않는다.
 - 시크릿이 없거나 다르면 하위 서비스는 `INVALID_INTERNAL_TOKEN` 401로 응답한다. 비교는 상수 시간 비교(`MessageDigest.isEqual`)로 한다.
-- 로그인하지 않은 요청, 공개 경로에서 토큰이 무효·폐기된 요청에는 세 헤더가 모두 없다.
+- 로그인하지 않은 요청, 공개 경로에서 토큰이 무효·폐기된 요청에는 네 헤더가 모두 없다.
 - 공개 경로라도 유효한 토큰을 보내면 신원 헤더가 붙는다(로그인 여부에 따라 응답이 달라지는 조회용).
 
 ## 4. 설정 (환경변수)

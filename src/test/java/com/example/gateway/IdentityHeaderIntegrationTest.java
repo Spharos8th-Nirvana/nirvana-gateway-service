@@ -43,12 +43,14 @@ class IdentityHeaderIntegrationTest extends GatewayIntegrationTestSupport {
 				.header("X-User-Id", "someone-else")
 				.header("x-account-type", "ADMIN")
 				.header("X-Internal-Token", "forged")
+				.header("X-Session-Id", "forged-session")
 				.exchange()
 				.expectStatus().isOk()
 				.expectBody()
 				.jsonPath("$.headers['x-user-id']").doesNotExist()
 				.jsonPath("$.headers['x-account-type']").doesNotExist()
-				.jsonPath("$.headers['x-internal-token']").doesNotExist();
+				.jsonPath("$.headers['x-internal-token']").doesNotExist()
+				.jsonPath("$.headers['x-session-id']").doesNotExist();
 	}
 
 	@Test
