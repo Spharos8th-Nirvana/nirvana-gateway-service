@@ -27,7 +27,7 @@ import reactor.core.publisher.Mono;
  * </pre>
  * 관리자 경로는 보호 경로이면서 ADMIN이 아니면 403 FORBIDDEN. 세부 권한(내 예약인지, 사찰 역할 등)은 각 서비스가 판단한다.
  * <p>
- * 토큰이 VALID이면 Redis 차단 키를 확인한다 (Step 6).
+ * 토큰이 VALID이면 Redis 차단 키를 확인한다 (BlocklistChecker).
  * <pre>
  * 결과                 | 보호·관리자 경로                              | 공개 경로
  * revoked-sid          | 401 UNAUTHORIZED                              | 익명으로 통과

@@ -29,7 +29,7 @@ public record NirvanaGatewayProperties(
 ) {
 
 	/**
-	 * 액세스 토큰 검증 설정 (Step 4).
+	 * 액세스 토큰 검증 설정.
 	 *
 	 * @param issuer     auth 서비스가 넣는 {@code iss}와 같아야 한다
 	 * @param publicKeys auth 서명 공개키 목록. 여러 개면 키 교체 기간. 하나도 없으면 기동 실패
@@ -55,7 +55,7 @@ public record NirvanaGatewayProperties(
 	}
 
 	/**
-	 * 하위 서비스로 보내는 내부 인증 설정 (Step 7, 12/01 결정: 공유 시크릿).
+	 * 하위 서비스로 보내는 내부 인증 설정 (결정 34: 공유 시크릿).
 	 *
 	 * @param secret 모든 서비스가 같은 값을 갖는 공유 시크릿. {@code X-Internal-Token} 헤더 값.
 	 *               없거나 32자 미만이면 기동 실패. 검사는 값이 로그에 찍히지 않도록 DownstreamIdentityFilter에서 한다
@@ -69,12 +69,12 @@ public record NirvanaGatewayProperties(
 	}
 
 	/**
-	 * 공개/보호 경로, 관리자 경로 설정 (Step 5). 각 항목은 {@code "메서드 경로패턴"} 또는 {@code "경로패턴"}(모든 메서드).
+	 * 공개/보호 경로, 관리자 경로 설정. 각 항목은 {@code "메서드 경로패턴"} 또는 {@code "경로패턴"}(모든 메서드).
 	 *
 	 * @param publicPaths        토큰 없이 통과하는 경로. 여기 없으면 보호 경로
 	 * @param protectedOverrides 공개 경로 패턴에 걸리지만 보호해야 하는 경로 (예: GET /api/v1/temples/me)
 	 * @param adminPaths         ADMIN만 통과하는 경로. 공개 경로보다 우선
-	 * @param withdrawalPendingAllowed 탈퇴 유예 계정이 쓸 수 있는 보호 경로 (Step 6). 그 밖은 403 ACCOUNT_WITHDRAWAL_PENDING
+	 * @param withdrawalPendingAllowed 탈퇴 유예 계정이 쓸 수 있는 보호 경로. 그 밖은 403 ACCOUNT_WITHDRAWAL_PENDING
 	 */
 	public record Auth(
 			@DefaultValue List<@NotBlank String> publicPaths,
@@ -85,7 +85,7 @@ public record NirvanaGatewayProperties(
 	}
 
 	/**
-	 * Redis 차단 확인 설정 (Step 6).
+	 * Redis 차단 확인 설정.
 	 *
 	 * @param blocklistTimeout 차단 확인 조회 제한 시간. 넘기면 보호 경로는 503
 	 */
@@ -93,7 +93,7 @@ public record NirvanaGatewayProperties(
 	}
 
 	/**
-	 * 로그인 요청 제한 설정 (Step 8).
+	 * 로그인 요청 제한 설정.
 	 *
 	 * @param clientIp 요청 제한에 쓸 클라이언트 IP를 고르는 방법
 	 */

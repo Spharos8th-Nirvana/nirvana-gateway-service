@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * 액세스 토큰 검증 결과. 토큰 해석 필터가 exchange 속성 {@link #ATTRIBUTE}에 저장한다.
- * 막을지 말지는 여기서 정하지 않는다 (Step 5).
+ * 막을지 말지는 여기서 정하지 않는다 (AuthorizationFilter).
  */
 public record AccessTokenResult(Status status, AuthenticatedAccount account) {
 

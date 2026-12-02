@@ -11,7 +11,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Authorization 헤더를 검증해 결과를 exchange 속성 {@link AccessTokenResult#ATTRIBUTE}에 저장한다.
- * 이 필터는 요청을 막지 않는다. 막을지는 Step 5의 인증·인가 필터가 정한다.
+ * 이 필터는 요청을 막지 않는다. 막을지는 AuthorizationFilter가 정한다.
  */
 @Component
 public class AccessTokenResolvingFilter implements GlobalFilter, Ordered {
