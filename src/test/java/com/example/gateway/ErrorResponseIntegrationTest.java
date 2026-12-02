@@ -63,33 +63,33 @@ class ErrorResponseIntegrationTest extends GatewayIntegrationTestSupport {
 
 	@Test
 	void 등록되지_않은_서비스는_503_공통형식() {
-		expectError(client.get().uri("/test/unregistered/x").exchange(), 503, "SERVICE_UNAVAILABLE");
+		expectError(adminClient.get().uri("/test/unregistered/x").exchange(), 503, "SERVICE_UNAVAILABLE");
 	}
 
 	@Test
 	void 연결이_안되는_서비스는_503_공통형식() {
-		expectError(client.get().uri("/test/refused/x").exchange(), 503, "SERVICE_UNAVAILABLE");
+		expectError(adminClient.get().uri("/test/refused/x").exchange(), 503, "SERVICE_UNAVAILABLE");
 	}
 
 	@Test
 	void 응답이_늦는_서비스는_504_공통형식() {
-		expectError(client.get().uri("/api/v1/profiles/me?fake-delay-ms=2000").exchange(), 504, "GATEWAY_TIMEOUT");
+		expectError(adminClient.get().uri("/api/v1/profiles/me?fake-delay-ms=2000").exchange(), 504, "GATEWAY_TIMEOUT");
 	}
 
 	@Test
 	void GatewayException은_해당_코드로_응답() {
-		expectError(client.get().uri("/test/unauthorized/x").exchange(), 401, "UNAUTHORIZED");
+		expectError(adminClient.get().uri("/test/unauthorized/x").exchange(), 401, "UNAUTHORIZED");
 	}
 
 	@Test
 	void 예상못한_오류는_500이고_내부_메시지와_스택트레이스를_숨긴다() {
-		String body = expectError(client.get().uri("/test/unexpected/x").exchange(), 500, "INTERNAL_SERVER_ERROR");
+		String body = expectError(adminClient.get().uri("/test/unexpected/x").exchange(), 500, "INTERNAL_SERVER_ERROR");
 		assertThat(body).doesNotContain("secret-detail", "IllegalStateException", "trace\":", "\tat ");
 	}
 
 	@Test
 	void 하위서비스의_400_응답은_본문_그대로_전달() {
-		client.post().uri("/api/v1/profiles/me?fake-status=400")
+		adminClient.post().uri("/api/v1/profiles/me?fake-status=400")
 				.exchange()
 				.expectStatus().isBadRequest()
 				.expectBody()

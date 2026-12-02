@@ -1,4 +1,9 @@
 # 로컬 개발용 프로필: --spring.profiles.active=local
+spring:
+  config:
+    # 레포 루트의 .env(커밋 금지)를 설정으로 읽는다. 없어도 기동은 진행되고, 필수값이 없으면 그 항목에서 실패한다
+    import: "optional:file:.env[.properties]"
+
 eureka:
   client:
     service-url:

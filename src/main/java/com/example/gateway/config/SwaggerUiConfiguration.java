@@ -1,5 +1,6 @@
 package com.example.gateway.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
@@ -14,8 +15,10 @@ import java.net.URI;
 /**
  * Gateway에서 /swagger-ui/index.html 로 통합 문서를 제공한다.
  * webjars 기본 initializer(Petstore) 대신 Eureka 기반 설정을 주입한다.
+ * {@code gateway.swagger.enabled=false}(prod 프로필)이면 Swagger UI, 문서 목록, 문서 프록시를 모두 끈다.
  */
 @Configuration
+@ConditionalOnProperty(name = "gateway.swagger.enabled", havingValue = "true", matchIfMissing = true)
 public class SwaggerUiConfiguration {
 
 	private static final String SWAGGER_UI_WEBJAR = "swagger-ui";
@@ -47,7 +50,9 @@ public class SwaggerUiConfiguration {
 				          SwaggerUIBundle.plugins.DownloadUrl
 				        ],
 				        layout: 'StandaloneLayout',
-				        validatorUrl: null
+				        validatorUrl: null,
+				        // Authorize에 넣은 토큰을 새로고침해도 유지 (브라우저 localStorage)
+				        persistAuthorization: true
 				      };
 
 				      if (config.urls && config.urls.length > 0) {

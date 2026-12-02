@@ -24,6 +24,9 @@ import com.sun.net.httpserver.HttpServer;
  */
 public final class FakeDownstream {
 
+	/** 이 경로는 받은 요청 대신 OpenAPI 문서를 돌려준다 */
+	public static final String OPENAPI_PATH = "/v3/api-docs";
+
 	private static FakeDownstream instance;
 
 	private final HttpServer server;
@@ -56,6 +59,13 @@ public final class FakeDownstream {
 
 	private void handle(HttpExchange exchange) throws IOException {
 		exchange.getRequestBody().readAllBytes();
+
+		if (OPENAPI_PATH.equals(exchange.getRequestURI().getRawPath())) {
+			// 서비스가 자기 주소를 servers에 넣어 보내는 OpenAPI 문서
+			respond(exchange, 200, "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"fake\",\"version\":\"1\"},"
+					+ "\"servers\":[{\"url\":\"http://10.0.0.7:8081\"}],\"paths\":{\"/api/v1/bookings\":{}}}");
+			return;
+		}
 
 		Map<String, String> headers = new TreeMap<>();
 		for (Map.Entry<String, List<String>> entry : exchange.getRequestHeaders().entrySet()) {

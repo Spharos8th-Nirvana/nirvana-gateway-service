@@ -8,13 +8,17 @@ spring:
     # Config Server가 없어도 뜨게 optional
     import: "optional:configserver:"
   reactor:
-    # Reactor 체인에서 traceId(MDC/Observation)를 읽기 위해 필요 (Step 2)
+    # Reactor 체인에서 traceId(MDC/Observation)를 읽기 위해 필요
     context-propagation: auto
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Redis가 응답하지 않을 때 기본 60초를 기다리지 않게 한다.
+      # 로그인 요청 제한은 이 시간 뒤 제한 없이 통과(fail-open), 차단 확인은 blocklist-timeout(500ms)이 먼저 걸린다
+      timeout: 1s
+      connect-timeout: 1s
   cloud:
     gateway:
       server:
@@ -48,70 +52,144 @@ spring:
           # - 새 리소스가 생기면 여기에 추가. 빠뜨리면 404
           # - 리소스 목록 기준: 팀 라우팅 등록표 (초안 리소스 포함)
           routes:
-            - id: auth-login              # 로그인 요청 제한 전용 (Step 8). 반드시 auth-service보다 위
+            - id: auth-login              # 로그인 요청 제한 전용. 반드시 auth-service보다 위
               uri: lb://auth-service
               metadata:
                 target-service: auth-service
               predicates:
                 - Method=POST
                 - Path=/api/v1/auth/login,/api/v1/auth/operators/login,/api/v1/auth/admins/login
+              # IP당 1분 20회 (결정 11): 요청 1번에 토큰 3개, 1초에 1개 충전 → 3초에 1번. 처음엔 연속 20번
+              # 초과 시 429 RATE_LIMITED (RateLimitedResponseFilter). Redis 장애 시에는 제한 없이 통과(fail-open)
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@clientIpKeyResolver}"
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 3
+
             - id: auth-service
               uri: lb://auth-service
               metadata:
                 target-service: auth-service
               predicates:
                 - Path=/api/v1/auth/**
+
             - id: member-service
               uri: lb://member-service
               metadata:
                 target-service: member-service
               predicates:
                 - Path=/api/v1/profiles/**,/api/v1/favorites/**,/api/v1/temple-staff/**
+
             - id: community-service
               uri: lb://community-service
               metadata:
                 target-service: community-service
               predicates:
                 - Path=/api/v1/boards/**,/api/v1/posts/**,/api/v1/comments/**,/api/v1/reviews/**,/api/v1/reports/**,/api/v1/temple-board-tabs/**,/api/v1/admin/boards/**,/api/v1/admin/categories/**,/api/v1/admin/posts/**,/api/v1/admin/reports/**
+
             - id: program-temple-service
               uri: lb://program-temple-service
               metadata:
                 target-service: program-temple-service
               predicates:
                 - Path=/api/v1/temples/**,/api/v1/regions/**,/api/v1/programs/**,/api/v1/admin/temples/**,/api/v1/admin/business-verifications/**,/api/v1/admin/programs/**,/api/v1/admin/stamp-designs/**
+
             - id: booking-payment-service
               uri: lb://booking-payment-service
               metadata:
                 target-service: booking-payment-service
               predicates:
                 - Path=/api/v1/bookings/**,/api/v1/booking-terms/**,/api/v1/payments/**,/api/v1/admin/bookings/**,/api/v1/admin/booking-terms/**,/api/v1/admin/payments/**,/api/v1/admin/payment-refunds/**
+
             - id: media-service
               uri: lb://media-service
               metadata:
                 target-service: media-service
               predicates:
                 - Path=/api/v1/media/**,/api/v1/admin/media/**
+
             - id: notification-service    # 서비스 이름 가칭
               uri: lb://notification-service
               metadata:
                 target-service: notification-service
               predicates:
                 - Path=/api/v1/notifications/**,/api/v1/notification-settings/**,/api/v1/admin/notification-templates/**,/api/v1/admin/notification-deliveries/**
+
             - id: guidance-service        # 서비스 이름 가칭
               uri: lb://guidance-service
               metadata:
                 target-service: guidance-service
               predicates:
                 - Path=/api/v1/inquiry-rooms/**
+
             # passports, admin/stamps 는 대상 서비스 미확정 (passport-service / program-temple-service). 확정 후 추가
 
 # 게이트웨이 자체 설정 (NirvanaGatewayProperties). 하위 항목은 각 Step에서 채운다.
-# gateway:
-#   jwt:            # Step 4
-#   internal-token: # Step 7
-#   auth:           # Step 5
-#   redis:          # Step 6
-#   rate-limit:     # Step 8
+gateway:
+  jwt:
+    # auth 서비스의 AUTH_JWT_ISSUER와 같아야 한다
+    issuer: ${GATEWAY_JWT_ISSUER:auth-service}
+    # auth 서명 공개키. 비어 있거나 PEM이 틀리면 기동 실패
+    # Config Server에서 목록으로 내려주면 이 값은 통째로 대체된다 (키 교체 기간에는 2개)
+    public-keys:
+      - kid: ${GATEWAY_JWT_KID:}
+        public-key: ${GATEWAY_JWT_PUBLIC_KEY:}
+    clock-skew: 30s
+  # 공개/보호 판정 (AuthorizationFilter). "메서드 /경로패턴" 또는 "/경로패턴"(모든 메서드)
+  # - public-paths에 없으면 보호 경로: 유효한 토큰 없으면 401
+  # - protected-overrides는 public-paths보다 우선, admin-paths는 둘보다 우선(ADMIN 아니면 403)
+  auth:
+    public-paths:
+      - POST /api/v1/auth/signup
+      - POST /api/v1/auth/signup/**           # 이메일 인증, 소셜 가입
+      - POST /api/v1/auth/login
+      - POST /api/v1/auth/operators/login
+      - POST /api/v1/auth/admins/login
+      - POST /api/v1/auth/operators/signup
+      - POST /api/v1/auth/token/refresh       # access 만료여도 와야 함
+      - POST /api/v1/auth/logout              # access 만료여도 로그아웃은 돼야 함
+      - GET /api/v1/auth/social/*/authorize
+      - POST /api/v1/auth/social/*/callback
+      - POST /api/v1/auth/password-reset/**
+      - POST /api/v1/auth/password/reset
+      - POST /api/v1/payments/webhooks/toss   # 토스 서버 호출. 결제 서비스가 secret·서명으로 검증
+      # 조회 공개 (각 서비스 담당 확인 필요)
+      - GET /api/v1/temples/**
+      - GET /api/v1/regions/**
+      - GET /api/v1/programs/**
+      - GET /api/v1/boards/**
+      - GET /api/v1/posts/**
+      - GET /api/v1/reviews/**
+      - GET /api/v1/booking-terms/**
+    protected-overrides:
+      - GET /api/v1/temples/me
+      - GET /api/v1/posts/me
+      - GET /api/v1/reviews/me
+    admin-paths:
+      - /api/v1/admin/**
+    # 탈퇴 유예 계정(auth:withdrawal-pending)이 쓸 수 있는 보호 경로. 나머지는 403 ACCOUNT_WITHDRAWAL_PENDING (AUTH-76·77)
+    # 로그인은 공개 경로라 따로 적지 않는다
+    withdrawal-pending-allowed:
+      - POST /api/v1/auth/logout
+      - POST /api/v1/auth/token/refresh
+      - GET /api/v1/auth/me
+      - DELETE /api/v1/auth/me/withdrawal
+  # 차단 키(auth:revoked-sid, blocked-account, withdrawal-pending) 조회 제한 시간. 넘기거나 실패하면 보호 경로는 503
+  redis:
+    blocklist-timeout: 500ms
+  # 하위 서비스로 보내는 공유 시크릿(X-Internal-Token). 모든 서비스가 같은 INTERNAL_TOKEN_SECRET을 쓴다
+  # 환경변수(secret)로만 넣고 config-repo에 올리지 않는다. 없거나 32자 미만이면 기동 실패
+  internal-token:
+    secret: ${INTERNAL_TOKEN_SECRET:}
+  # 로그인 요청 제한의 클라이언트 IP 판별
+  # - x-forwarded-for-1 (기본): 프록시 1단(운영 ALB)이 X-Forwarded-For 맨 뒤에 붙인 주소. 헤더가 없으면 연결 주소
+  # - remote-address: 연결 주소. 앞단 프록시가 없을 때
+  # 운영 EC2의 8080은 ALB에서만 받아야 한다(우회 접속 시 X-Forwarded-For 위조 가능)
+  rate-limit:
+    client-ip: x-forwarded-for-1
 
 eureka:
   client:

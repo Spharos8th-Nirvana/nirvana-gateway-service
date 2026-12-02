@@ -63,7 +63,7 @@ class RoutingIntegrationTest extends GatewayIntegrationTestSupport {
 	@ParameterizedTest(name = "{0} {1}")
 	@MethodSource("routedPaths")
 	void 라우트_경로는_변경없이_하위서비스로_전달된다(String method, String path) {
-		client.method(org.springframework.http.HttpMethod.valueOf(method))
+		adminClient.method(org.springframework.http.HttpMethod.valueOf(method))
 				.uri(path + "?page=1")
 				.exchange()
 				.expectStatus().isOk()
