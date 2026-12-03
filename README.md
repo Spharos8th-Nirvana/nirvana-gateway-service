@@ -119,6 +119,7 @@
 - `develop` 머지 → 개발 서버(노트북) 자동 배포, `main` 머지 → 운영(EC2, ALB 뒤) 자동 배포
 - 두 환경 모두 위 필수 환경변수가 컨테이너에 전달되어야 한다.
 - 개발 서버: 노트북의 `C:\nirvana-env\gateway.env`를 `docker run --env-file`로 넘긴다. 형식은 `.env.example`과 같고(따옴표 없이 `키=값`, 공개키는 한 줄에 `\n`), 파일이 없으면 배포가 기존 컨테이너를 건드리지 않고 실패한다.
+- 운영(EC2): `/home/ubuntu/env/gateway.env`를 `docker run --env-file`로 넘긴다. 형식과 실패 동작은 개발 서버와 같다. 운영 프론트 주소는 `GATEWAY_ALLOWED_ORIGINS`에 넣는다(없으면 기본값 `http://localhost:3000`이라 CORS로 막힘).
 - 운영은 `SPRING_PROFILES_ACTIVE=prod`, EC2의 8080은 ALB에서만 받도록 보안 그룹을 둔다.
 
 개발과 기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
