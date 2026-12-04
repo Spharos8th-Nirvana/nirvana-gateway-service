@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Eureka에 등록된 서비스들의 OpenAPI 문서를 Swagger UI 드롭다운에 노출한다.
@@ -15,8 +14,6 @@ import java.util.Set;
  */
 @RestController
 public class SwaggerAggregationController {
-
-	private static final Set<String> EXCLUDED_SERVICES = Set.of("gateway", "eureka");
 
 	private final DiscoveryClient discoveryClient;
 
@@ -27,14 +24,13 @@ public class SwaggerAggregationController {
 	@GetMapping("/swagger-services-config")
 	public Map<String, Object> swaggerServicesConfig() {
 		List<Map<String, String>> urls = discoveryClient.getServices().stream()
-				.filter(service -> EXCLUDED_SERVICES.stream()
-						.noneMatch(excluded -> excluded.equalsIgnoreCase(service)))
+				.filter(SwaggerCatalog::included)
 				.sorted(String.CASE_INSENSITIVE_ORDER)
 				.map(service -> {
 					String serviceId = service.toLowerCase();
 					Map<String, String> entry = new LinkedHashMap<>();
 					entry.put("name", serviceId);
-					entry.put("url", "/" + serviceId + "/v3/api-docs");
+					entry.put("url", SwaggerCatalog.apiDocsPath(serviceId));
 					return entry;
 				})
 				.toList();

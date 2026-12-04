@@ -8,6 +8,8 @@ spring:
     gateway:
       server:
         webflux:
+          # Authorization 은 hop-by-hop 제거 대상이 아니다.
+          # 스웨거가 보낸 bearer 는 경로의 서비스로 그대로 전달된다.
           discovery:
             locator:
               enabled: true
