@@ -55,25 +55,25 @@ class GatewayOpenApiRewriterTest {
 				}
 				""";
 
-		JsonNode rewritten = objectMapper.readTree(rewriter.rewrite(spec, "http://localhost:8000", "community-service"));
+		JsonNode rewritten = objectMapper.readTree(rewriter.rewrite(spec));
 
-		assertThat(rewritten.get("servers").get(0).get("url").stringValue()).isEqualTo("http://localhost:8000");
+		assertThat(rewritten.get("servers").get(0).get("url").stringValue()).isEqualTo("/");
 		JsonNode schemes = rewritten.get("components").get("securitySchemes");
 		assertThat(schemes.has("bearerAuth")).isFalse();
 		assertThat(schemes.get(GatewayOpenApiRewriter.ACCESS_TOKEN_SCHEME).get("scheme").stringValue()).isEqualTo("bearer");
 		assertThat(schemes.has("X-User-Id")).isTrue();
 		assertThat(schemes.has("X-Account-Type")).isTrue();
 
-		JsonNode login = rewritten.get("paths").get("/community-service/api/v1/auth/login").get("post");
+		JsonNode login = rewritten.get("paths").get("/api/v1/auth/login").get("post");
 		assertThat(login.has("security")).isFalse();
 		assertThat(login.get("parameters").get(0).get("name").stringValue()).isEqualTo("page");
 
-		JsonNode boards = rewritten.get("paths").get("/community-service/api/v1/boards").get("get");
+		JsonNode boards = rewritten.get("paths").get("/api/v1/boards").get("get");
 		assertThat(boards.get("security").get(0).has(GatewayOpenApiRewriter.ACCESS_TOKEN_SCHEME)).isTrue();
 		assertThat(boards.get("parameters").size()).isEqualTo(1);
 		assertThat(boards.get("parameters").get(0).get("name").stringValue()).isEqualTo("X-User-Id");
 
-		JsonNode profile = rewritten.get("paths").get("/community-service/api/v1/profiles/me");
+		JsonNode profile = rewritten.get("paths").get("/api/v1/profiles/me");
 		assertThat(profile.has("parameters")).isFalse();
 		JsonNode profileGet = profile.get("get");
 		assertThat(profileGet.get("security").get(0).has("X-User-Id")).isTrue();
@@ -83,14 +83,7 @@ class GatewayOpenApiRewriterTest {
 	}
 
 	@Test
-	void invalidDocumentIsLeftUnchanged() {
-		assertThat(rewriter.rewrite("not-json", "http://localhost:8000", "auth-service")).isEqualTo("not-json");
-		assertThat(rewriter.rewrite("[]", "http://localhost:8000", "auth-service")).isEqualTo("[]");
-	}
-
-	@Test
-	void rejectsServiceIdThatIsNotAGatewayPathSegment() {
-		assertThatThrownBy(() -> rewriter.rewrite("{}", "http://localhost:8000", "../auth"))
-				.isInstanceOf(IllegalArgumentException.class);
+	void rejectsNonObjectDocument() {
+		assertThatThrownBy(() -> rewriter.rewrite("[]")).isInstanceOf(IllegalArgumentException.class);
 	}
 }

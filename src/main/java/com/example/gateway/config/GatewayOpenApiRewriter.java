@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -15,14 +14,11 @@ import tools.jackson.databind.node.ObjectNode;
  * 서비스 문서를 게이트웨이 입구 기준으로 맞춘다.
  * 서비스마다 다른 bearer 이름이면 드롭다운을 바꿀 때 Authorize 값이 끊기므로,
  * http bearer 와 Authorization 헤더 스킴은 하나의 accessToken 으로 모은다.
- * X-User-Id, X-Account-Type, X-Internal-Token 은 게이트웨이가 만들어 넣지 않으므로 문서에 그대로 둔다.
- * 호출 주소는 게이트웨이이고, 경로 앞에 서비스 아이디를 붙여 discovery locator 가 해당 서비스로 넘기게 한다.
+ * 기존 리소스 경로로 게이트웨이 인증과 라우팅을 거친다.
  */
 final class GatewayOpenApiRewriter {
 
 	static final String ACCESS_TOKEN_SCHEME = "accessToken";
-
-	private static final Pattern SERVICE_ID = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
 	private static final Set<String> METHODS = Set.of(
 			"get", "post", "put", "patch", "delete", "head", "options", "trace");
 
@@ -32,33 +28,14 @@ final class GatewayOpenApiRewriter {
 		this.objectMapper = objectMapper;
 	}
 
-	String rewrite(String body, String gatewayOrigin, String serviceId) {
-		if (serviceId == null || !SERVICE_ID.matcher(serviceId).matches()) {
-			throw new IllegalArgumentException("serviceId");
+	String rewrite(String body) {
+		if (!(objectMapper.readTree(body) instanceof ObjectNode document)) {
+			throw new IllegalArgumentException("OpenAPI document must be a JSON object");
 		}
-		try {
-			JsonNode root = objectMapper.readTree(body);
-			if (!(root instanceof ObjectNode document)) {
-				return body;
-			}
-			replaceServer(document, gatewayOrigin);
-			unifyBearerScheme(document);
-			rewritePaths(document);
-			prefixPaths(document, serviceId);
-			return objectMapper.writeValueAsString(document);
-		}
-		catch (RuntimeException exception) {
-			return body;
-		}
-	}
-
-	private void replaceServer(ObjectNode document, String gatewayOrigin) {
-		ArrayNode servers = objectMapper.createArrayNode();
-		ObjectNode server = objectMapper.createObjectNode();
-		server.put("url", gatewayOrigin);
-		server.put("description", "게이트웨이. Authorize에 넣은 Authorization을 서비스에 그대로 전달한다.");
-		servers.add(server);
-		document.set("servers", servers);
+		document.putArray("servers").addObject().put("url", "/");
+		unifyBearerScheme(document);
+		rewritePaths(document);
+		return objectMapper.writeValueAsString(document);
 	}
 
 	private void unifyBearerScheme(ObjectNode document) {
@@ -221,28 +198,6 @@ final class GatewayOpenApiRewriter {
 		}
 		ObjectNode requirement = security.addObject();
 		requirement.putArray(ACCESS_TOKEN_SCHEME);
-	}
-
-	private void prefixPaths(ObjectNode document, String serviceId) {
-		JsonNode paths = document.get("paths");
-		if (!(paths instanceof ObjectNode pathItems)) {
-			return;
-		}
-		String prefix = "/" + serviceId;
-		ObjectNode rewritten = objectMapper.createObjectNode();
-		pathItems.properties().forEach(entry -> {
-			String path = entry.getKey();
-			if (path.equals(prefix) || path.startsWith(prefix + "/")) {
-				rewritten.set(path, entry.getValue());
-			}
-			else if (path.startsWith("/")) {
-				rewritten.set(prefix + path, entry.getValue());
-			}
-			else {
-				rewritten.set(prefix + "/" + path, entry.getValue());
-			}
-		});
-		document.set("paths", rewritten);
 	}
 
 	private static String text(JsonNode node, String field) {

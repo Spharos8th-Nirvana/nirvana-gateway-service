@@ -1,5 +1,6 @@
 package com.example.gateway.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
@@ -17,6 +18,7 @@ import java.net.URI;
  * Authorize 값은 localStorage에 남고, 서비스를 바꿔도 같은 accessToken 스킴으로 요청에 붙는다.
  */
 @Configuration
+@ConditionalOnProperty(name = "gateway.swagger.enabled", havingValue = "true", matchIfMissing = true)
 public class SwaggerUiConfiguration {
 
 	private static final String SWAGGER_UI_WEBJAR = "swagger-ui";
@@ -55,6 +57,10 @@ public class SwaggerUiConfiguration {
 
 				  function attachSavedAccessToken(request) {
 				    try {
+				      var url = new URL(request.url, window.location.href);
+				      if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/v1/')) {
+				        return request;
+				      }
 				      var raw = window.localStorage.getItem('authorized');
 				      if (!raw) {
 				        return request;

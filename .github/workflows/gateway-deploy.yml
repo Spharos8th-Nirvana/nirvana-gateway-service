@@ -52,6 +52,13 @@ jobs:
           key: ${{ secrets.EC2_KEY }}
           script: |
             set -e
+            # 필수 환경변수(JWT 공개키, 공유 시크릿, Redis 등)는 서버의 이 파일에서 읽는다. 레포에는 올리지 않는다.
+            # 형식은 레포의 .env.example 참고. 파일이 없으면 기존 컨테이너를 건드리지 않고 실패한다.
+            ENV_FILE=/home/ubuntu/env/gateway.env
+            if [ ! -f "$ENV_FILE" ]; then
+              echo "env file not found: $ENV_FILE (see .env.example)"
+              exit 1
+            fi
             docker pull "${{ env.IMAGE }}"
             docker stop gateway || true
             docker rm gateway || true
@@ -60,6 +67,7 @@ jobs:
               --name gateway \
               --restart unless-stopped \
               --network nirvana \
+              --env-file "$ENV_FILE" \
               -e JAVA_TOOL_OPTIONS="-Xmx384m" \
               -p 8080:8000 \
               "${{ env.IMAGE }}"
