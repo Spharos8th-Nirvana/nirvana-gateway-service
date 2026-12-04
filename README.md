@@ -8,6 +8,7 @@
 - API 문서: `http://localhost:8000/swagger-ui/index.html` (각 서비스 문서를 모아 보여줌, prod 프로필에서는 꺼짐)
 - 기본 포트 / 헬스체크: `8000` / `GET /actuator/health`
 - 인증 구조와 설계 이유: [docs/authentication.md](docs/authentication.md)
+- Spring MVC 서비스에서 Gateway가 전달한 계정 정보를 받는 방법은 [공통 내부 인증 필터 적용 가이드](examples/internal-auth-filter/README.md)를 참고하세요.
 
 ## 로컬 실행
 
