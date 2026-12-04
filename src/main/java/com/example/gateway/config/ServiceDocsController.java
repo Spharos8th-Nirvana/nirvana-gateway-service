@@ -1,8 +1,6 @@
 package com.example.gateway.config;
 
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cloud.client.loadbalancer.reactive.LoadBalancedExchangeFilterFunction;
@@ -17,7 +15,6 @@ import com.example.gateway.error.GatewayException;
 
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 각 서비스의 OpenAPI 문서를 게이트웨이 주소로 대신 가져온다.
@@ -36,13 +33,13 @@ public class ServiceDocsController {
 
 	private final SwaggerDocsTargets targets;
 	private final WebClient webClient;
-	private final JsonMapper jsonMapper;
+	private final GatewayOpenApiRewriter rewriter;
 
 	public ServiceDocsController(SwaggerDocsTargets targets, LoadBalancedExchangeFilterFunction loadBalancer,
 			JsonMapper jsonMapper) {
 		this.targets = targets;
 		this.webClient = WebClient.builder().filter(loadBalancer).build();
-		this.jsonMapper = jsonMapper;
+		this.rewriter = new GatewayOpenApiRewriter(jsonMapper);
 	}
 
 	@GetMapping(value = "/service-docs/{serviceId}/v3/api-docs", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -56,14 +53,8 @@ public class ServiceDocsController {
 				.retrieve()
 				.bodyToMono(String.class)
 				.timeout(TIMEOUT)
-				.map(this::pointServersToGateway)
+				.map(rewriter::rewrite)
 				.onErrorMap(e -> !(e instanceof GatewayException),
 						e -> new GatewayException(GatewayErrorCode.SERVICE_UNAVAILABLE, e));
-	}
-
-	private String pointServersToGateway(String json) {
-		ObjectNode doc = (ObjectNode) jsonMapper.readTree(json);
-		doc.set("servers", jsonMapper.valueToTree(List.of(Map.of("url", "/"))));
-		return jsonMapper.writeValueAsString(doc);
 	}
 }
