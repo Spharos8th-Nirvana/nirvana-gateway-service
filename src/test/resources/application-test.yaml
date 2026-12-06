@@ -1,0 +1,19 @@
+# 통합 테스트 공통 설정. 하위 서비스 주소는 GatewayIntegrationTestSupport가 simple discovery로 넣는다.
+spring:
+  cloud:
+    config:
+      enabled: false
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            # 504 테스트를 빠르게 하려고 줄임 (FakeDownstream 지연 2초)
+            response-timeout: 1s
+    discovery:
+      client:
+        simple:
+          instances: {}
+
+eureka:
+  client:
+    enabled: false
