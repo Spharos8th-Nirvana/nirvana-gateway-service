@@ -129,6 +129,9 @@ spring:
 
 # 게이트웨이 자체 설정 (NirvanaGatewayProperties). 하위 항목은 각 Step에서 채운다.
 gateway:
+  # 프론트가 게이트웨이를 부를 때 붙이는 접두사. 요청이 들어오자마자 뗀다 (PathPrefixStripFilter)
+  # /gateway/api/v1/boards → /api/v1/boards. 아래 라우트·공개 경로·CORS 설정과 하위 서비스는 접두사 없는 경로 기준
+  path-prefix: /gateway
   jwt:
     # auth 서비스의 AUTH_JWT_ISSUER와 같아야 한다
     issuer: ${GATEWAY_JWT_ISSUER:auth-service}
