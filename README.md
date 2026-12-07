@@ -73,6 +73,8 @@
 
 ## 요청 처리 순서
 
+프론트는 경로 앞에 `/gateway`를 붙여 부른다(`/gateway/api/v1/boards`). `PathPrefixStripFilter`가 요청이 들어오자마자 이 접두사를 떼므로, 아래 필터·라우트·CORS 설정과 하위 서비스는 모두 `/api/v1/...` 기준이다. 접두사 없는 요청도 그대로 받는다(Swagger의 Try it out 등). 접두사는 `gateway.path-prefix`로 바꾼다.
+
 라우트에 걸린 요청은 아래 순서로 지나간다. 라우트가 없으면 404, CORS preflight는 필터 전에 처리된다.
 
 | 순서 | 필터 | 역할 | 막을 때 |
@@ -93,7 +95,7 @@
 ### 새 리소스(라우트) 추가
 
 1. 해당 서비스 라우트의 `Path`에 `/api/v1/{리소스}/**`(관리자는 `/api/v1/admin/{리소스}/**`)를 추가한다. 새 서비스면 라우트를 하나 만들고 `metadata.target-service`에 Eureka 이름을 적는다.
-2. `StripPrefix`는 쓰지 않는다. 서비스가 `/api/v1/...` 전체 경로를 매핑한다.
+2. 라우트에 `StripPrefix`는 쓰지 않는다. 서비스가 `/api/v1/...` 전체 경로를 매핑한다(프론트의 `/gateway` 접두사는 라우팅 전에 이미 떼어진다).
 3. Path에 `internal`이 들어가거나 `target-service`가 없으면 기동이 실패한다.
 4. 라우팅 테스트(`RoutingIntegrationTest.routedPaths`)에 경로를 추가한다.
 
