@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -17,10 +18,14 @@ import org.springframework.validation.annotation.Validated;
  * Spring Cloud Gateway의 {@code org.springframework.cloud.gateway.config.GatewayProperties}와
  * 이름이 겹치지 않도록 {@code NirvanaGatewayProperties}로 둔다.
  * 하위 항목은 각 Step에서 채운다.
+ *
+ * @param pathPrefix 프론트가 게이트웨이를 부를 때 경로 앞에 붙이는 접두사. 요청이 들어오자마자 떼고 처리한다
+ *                   ({@code /gateway/api/v1/boards} → {@code /api/v1/boards}). {@code /소문자·숫자·하이픈} 한 단계만 허용
  */
 @Validated
 @ConfigurationProperties(prefix = "gateway")
 public record NirvanaGatewayProperties(
+		@NotBlank @Pattern(regexp = "/[a-z0-9-]+") @DefaultValue("/gateway") String pathPrefix,
 		@Valid @DefaultValue Jwt jwt,
 		@Valid @DefaultValue InternalToken internalToken,
 		@Valid @DefaultValue Auth auth,
