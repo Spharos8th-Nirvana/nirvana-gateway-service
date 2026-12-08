@@ -167,6 +167,8 @@ gateway:
       - GET /api/v1/posts/**
       - GET /api/v1/reviews/**
       - GET /api/v1/booking-terms/**
+      - GET /api/v1/bookings/availability    # 회차별 남은 자리 (예약 서비스 @PublicAccess)
+      - GET /api/v1/bookings/quote           # 예약 정보 확인 (예약 서비스 @PublicAccess)
     protected-overrides:
       - GET /api/v1/temples/me
       - GET /api/v1/posts/me
