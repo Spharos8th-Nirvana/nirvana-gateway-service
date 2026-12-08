@@ -55,6 +55,18 @@ class AuthorizationIntegrationTest extends GatewayIntegrationTestSupport {
 		request(HttpMethod.GET, path, null).expectStatus().isUnauthorized();
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/bookings/availability", "/api/v1/bookings/quote"})
+	void 예약_잔여석과_예약정보_조회는_토큰없이_통과(String path) {
+		request(HttpMethod.GET, path, null).expectStatus().isOk();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/bookings/me", "/api/v1/bookings/availability/extra"})
+	void 공개된_예약_조회_외의_예약경로는_토큰없으면_401(String path) {
+		request(HttpMethod.GET, path, null).expectStatus().isUnauthorized();
+	}
+
 	@Test
 	void 공개경로도_메서드가_다르면_보호() {
 		request(HttpMethod.POST, "/api/v1/temples", null).expectStatus().isUnauthorized();
