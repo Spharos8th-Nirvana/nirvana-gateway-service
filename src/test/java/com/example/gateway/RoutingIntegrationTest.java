@@ -41,6 +41,7 @@ class RoutingIntegrationTest extends GatewayIntegrationTestSupport {
 				Arguments.of("POST", "/api/v1/auth/operators/login"),
 				Arguments.of("POST", "/api/v1/auth/admins/login"),
 				Arguments.of("GET", "/api/v1/auth/me"),
+				Arguments.of("GET", "/api/v1/admin/members"),
 				Arguments.of("GET", "/api/v1/profiles/me"),
 				Arguments.of("GET", "/api/v1/favorites"),
 				Arguments.of("GET", "/api/v1/temple-staff/1"),
