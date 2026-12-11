@@ -32,7 +32,7 @@ spring:
               '[/api/**]':
                 allowed-origins: ${GATEWAY_ALLOWED_ORIGINS:http://localhost:3000}
                 allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
-                allowed-headers: Authorization,Content-Type
+                allowed-headers: Authorization,Content-Type,X-Signup-Status-Token
                 allow-credentials: false
                 max-age: 1800
           # 하위 서비스가 실수로 CORS 헤더를 붙여도 하나만 남긴다
@@ -74,7 +74,7 @@ spring:
               metadata:
                 target-service: auth-service
               predicates:
-                - Path=/api/v1/auth/**
+                - Path=/api/v1/auth/**,/api/v1/admin/members,/api/v1/admin/members/{userUuid},/api/v1/admin/members/{userUuid}/restriction
 
             - id: member-service
               uri: lb://member-service
@@ -89,6 +89,13 @@ spring:
                 target-service: community-service
               predicates:
                 - Path=/api/v1/boards/**,/api/v1/posts/**,/api/v1/comments/**,/api/v1/reviews/**,/api/v1/reports/**,/api/v1/temple-board-tabs/**,/api/v1/admin/boards/**,/api/v1/admin/categories/**,/api/v1/admin/posts/**,/api/v1/admin/reports/**
+
+            - id: admin-account-list
+              uri: lb://auth-service
+              metadata:
+                target-service: auth-service
+              predicates:
+                - Path=/api/v1/admin/admin-accounts
 
             - id: program-temple-service
               uri: lb://program-temple-service
@@ -152,6 +159,7 @@ gateway:
       - POST /api/v1/auth/operators/login
       - POST /api/v1/auth/admins/login
       - POST /api/v1/auth/operators/signup
+      - GET /api/v1/auth/operators/signup/{applicationUuid}  # Auth가 가입 상태 토큰 검증
       - POST /api/v1/auth/token/refresh       # access 만료여도 와야 함
       - POST /api/v1/auth/logout              # access 만료여도 로그아웃은 돼야 함
       - GET /api/v1/auth/social/*/authorize
