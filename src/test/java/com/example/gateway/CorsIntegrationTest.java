@@ -18,6 +18,36 @@ class CorsIntegrationTest extends GatewayIntegrationTestSupport {
 
 	private static final String FRONT = "http://localhost:3000";
 	private static final String EVIL = "https://evil.com";
+	private static final String SIGNUP_STATUS_PATH =
+			"/api/v1/auth/operators/signup/87c8c8c9-0472-4d72-a279-d34bad798cdc";
+	private static final String SIGNUP_STATUS_HEADER = "X-Signup-Status-Token";
+
+	@Test
+	void 가입_상태_조회_preflight는_가입_상태_토큰_헤더를_허용한다() {
+		WebTestClient.ResponseSpec response = client.method(HttpMethod.OPTIONS)
+				.uri("/gateway" + SIGNUP_STATUS_PATH)
+				.header(HttpHeaders.ORIGIN, FRONT)
+				.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+				.header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, SIGNUP_STATUS_HEADER)
+				.exchange()
+				.expectStatus().isOk()
+				.expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, SIGNUP_STATUS_HEADER);
+		assertAllowOrigin(response, FRONT);
+	}
+
+	@Test
+	void 가입_상태_조회는_액세스_토큰_없이_가입_상태_토큰을_전달한다() {
+		String statusToken = "5cd980de-da6e-49f0-96bf-82e21a30c49a";
+		WebTestClient.ResponseSpec response = client.get().uri("/gateway" + SIGNUP_STATUS_PATH)
+				.header(HttpHeaders.ORIGIN, FRONT)
+				.header(SIGNUP_STATUS_HEADER, statusToken)
+				.exchange()
+				.expectStatus().isOk();
+		assertAllowOrigin(response, FRONT);
+		response.expectBody()
+				.jsonPath("$.path").isEqualTo(SIGNUP_STATUS_PATH)
+				.jsonPath("$.headers['x-signup-status-token']").isEqualTo(statusToken);
+	}
 
 	@Test
 	void 허용된_Origin의_preflight는_토큰없이_200() {

@@ -32,7 +32,7 @@ spring:
               '[/api/**]':
                 allowed-origins: ${GATEWAY_ALLOWED_ORIGINS:http://localhost:3000}
                 allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
-                allowed-headers: Authorization,Content-Type
+                allowed-headers: Authorization,Content-Type,X-Signup-Status-Token
                 allow-credentials: false
                 max-age: 1800
           # 하위 서비스가 실수로 CORS 헤더를 붙여도 하나만 남긴다
@@ -152,6 +152,7 @@ gateway:
       - POST /api/v1/auth/operators/login
       - POST /api/v1/auth/admins/login
       - POST /api/v1/auth/operators/signup
+      - GET /api/v1/auth/operators/signup/{applicationUuid}  # Auth가 가입 상태 토큰 검증
       - POST /api/v1/auth/token/refresh       # access 만료여도 와야 함
       - POST /api/v1/auth/logout              # access 만료여도 로그아웃은 돼야 함
       - GET /api/v1/auth/social/*/authorize
