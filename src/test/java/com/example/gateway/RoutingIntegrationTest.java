@@ -53,6 +53,7 @@ class RoutingIntegrationTest extends GatewayIntegrationTestSupport {
 				Arguments.of("GET", "/api/v1/admin/business-verifications"),
 				Arguments.of("GET", "/api/v1/bookings/10"),
 				Arguments.of("GET", "/api/v1/admin/payment-refunds"),
+				Arguments.of("GET", "/api/v1/admin/admin-accounts"),
 				Arguments.of("GET", "/api/v1/media/5"),
 				Arguments.of("GET", "/api/v1/admin/media/5"),
 				Arguments.of("GET", "/api/v1/notifications"),

@@ -90,6 +90,13 @@ spring:
               predicates:
                 - Path=/api/v1/boards/**,/api/v1/posts/**,/api/v1/comments/**,/api/v1/reviews/**,/api/v1/reports/**,/api/v1/temple-board-tabs/**,/api/v1/admin/boards/**,/api/v1/admin/categories/**,/api/v1/admin/posts/**,/api/v1/admin/reports/**
 
+            - id: admin-account-list
+              uri: lb://auth-service
+              metadata:
+                target-service: auth-service
+              predicates:
+                - Path=/api/v1/admin/admin-accounts
+
             - id: program-temple-service
               uri: lb://program-temple-service
               metadata:
