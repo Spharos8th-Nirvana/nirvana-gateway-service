@@ -67,6 +67,17 @@ class AuthorizationIntegrationTest extends GatewayIntegrationTestSupport {
 		request(HttpMethod.GET, path, null).expectStatus().isUnauthorized();
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/temple-board-tabs/1", "/api/v1/temple-board-tabs/1/posts"})
+	void 사찰_게시판_조회는_토큰없이_통과(String path) {
+		request(HttpMethod.GET, path, null).expectStatus().isOk();
+	}
+
+	@Test
+	void 사찰_게시판도_조회_외의_메서드는_토큰없으면_401() {
+		request(HttpMethod.POST, "/api/v1/temple-board-tabs/1", null).expectStatus().isUnauthorized();
+	}
+
 	@Test
 	void 공개경로도_메서드가_다르면_보호() {
 		request(HttpMethod.POST, "/api/v1/temples", null).expectStatus().isUnauthorized();
