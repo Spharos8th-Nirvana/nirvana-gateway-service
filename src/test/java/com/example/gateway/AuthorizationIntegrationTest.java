@@ -112,9 +112,15 @@ class AuthorizationIntegrationTest extends GatewayIntegrationTestSupport {
 	@ParameterizedTest
 	@ValueSource(strings = {"/api/v1/auth/login", "/api/v1/auth/signup/email-verification/send",
 			"/api/v1/auth/signup/email-verification/verify", "/api/v1/auth/operators/signup",
-			"/api/v1/auth/social/kakao/callback", "/api/v1/payments/webhooks/toss"})
+			"/api/v1/auth/social/kakao/callback", "/api/v1/payments/webhooks/toss",
+			"/api/v1/payments/webhooks/toss/deposits"})
 	void 공개_POST_경로는_토큰없이_통과(String path) {
 		request(HttpMethod.POST, path, null).expectStatus().isOk();
+	}
+
+	@Test
+	void 여권_조회는_토큰없으면_401() {
+		request(HttpMethod.GET, "/api/v1/passports/me", null).expectStatus().isUnauthorized();
 	}
 
 	@ParameterizedTest
