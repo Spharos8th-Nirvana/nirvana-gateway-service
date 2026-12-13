@@ -50,6 +50,7 @@ class RoutingIntegrationTest extends GatewayIntegrationTestSupport {
 				Arguments.of("GET", "/api/v1/boards/1/posts"),
 				Arguments.of("GET", "/api/v1/admin/reports/3"),
 				Arguments.of("GET", "/api/v1/temples/abc"),
+				Arguments.of("GET", "/api/v1/passports/me/stamps"),
 				Arguments.of("GET", "/api/v1/admin/business-verifications"),
 				Arguments.of("GET", "/api/v1/bookings/10"),
 				Arguments.of("GET", "/api/v1/admin/payment-refunds"),
@@ -61,7 +62,8 @@ class RoutingIntegrationTest extends GatewayIntegrationTestSupport {
 				Arguments.of("GET", "/api/v1/admin/notification-templates/1"),
 				Arguments.of("GET", "/api/v1/admin/notification-deliveries"),
 				Arguments.of("GET", "/api/v1/inquiry-rooms/1"),
-				Arguments.of("POST", "/api/v1/payments/webhooks/toss"));
+				Arguments.of("POST", "/api/v1/payments/webhooks/toss"),
+				Arguments.of("POST", "/api/v1/payments/webhooks/toss/deposits"));
 	}
 
 	@ParameterizedTest(name = "{0} {1}")

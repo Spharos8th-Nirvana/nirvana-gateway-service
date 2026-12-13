@@ -50,9 +50,19 @@ class AuthorizationIntegrationTest extends GatewayIntegrationTestSupport {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/api/v1/temples/me", "/api/v1/posts/me", "/api/v1/reviews/me"})
+	@ValueSource(strings = {"/api/v1/temples/me", "/api/v1/temples/me/programs",
+			"/api/v1/temples/me/programs/p1/schedules", "/api/v1/temples/approval-requests/me",
+			"/api/v1/temples/t1/cancellation-policy", "/api/v1/temples/t1/stamp-designs",
+			"/api/v1/posts/me", "/api/v1/reviews/me", "/api/v1/reviews/written",
+			"/api/v1/temple-board-tabs/t1/manage"})
 	void 공개패턴에_걸려도_override_경로는_토큰없으면_401(String path) {
 		request(HttpMethod.GET, path, null).expectStatus().isUnauthorized();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/temples", "/api/v1/temples/t1", "/api/v1/reviews"})
+	void override_옆의_공개_조회는_토큰없이_통과(String path) {
+		request(HttpMethod.GET, path, null).expectStatus().isOk();
 	}
 
 	@ParameterizedTest
@@ -112,9 +122,15 @@ class AuthorizationIntegrationTest extends GatewayIntegrationTestSupport {
 	@ParameterizedTest
 	@ValueSource(strings = {"/api/v1/auth/login", "/api/v1/auth/signup/email-verification/send",
 			"/api/v1/auth/signup/email-verification/verify", "/api/v1/auth/operators/signup",
-			"/api/v1/auth/social/kakao/callback", "/api/v1/payments/webhooks/toss"})
+			"/api/v1/auth/social/kakao/callback", "/api/v1/payments/webhooks/toss",
+			"/api/v1/payments/webhooks/toss/deposits"})
 	void 공개_POST_경로는_토큰없이_통과(String path) {
 		request(HttpMethod.POST, path, null).expectStatus().isOk();
+	}
+
+	@Test
+	void 여권_조회는_토큰없으면_401() {
+		request(HttpMethod.GET, "/api/v1/passports/me", null).expectStatus().isUnauthorized();
 	}
 
 	@ParameterizedTest
