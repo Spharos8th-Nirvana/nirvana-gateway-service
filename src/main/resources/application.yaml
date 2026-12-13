@@ -180,9 +180,14 @@ gateway:
       - GET /api/v1/bookings/availability    # 회차별 남은 자리 (예약 서비스 @PublicAccess)
       - GET /api/v1/bookings/quote           # 예약 정보 확인 (예약 서비스 @PublicAccess)
     protected-overrides:
-      - GET /api/v1/temples/me
+      - GET /api/v1/temples/me/**                     # 내 사찰, 내 프로그램·회차 (/temples/me 포함)
+      - GET /api/v1/temples/approval-requests/me
+      - GET /api/v1/temples/*/cancellation-policy     # 운영자 취소 정책 조회
+      - GET /api/v1/temples/*/stamp-designs           # 운영자 스탬프 디자인 조회
       - GET /api/v1/posts/me
       - GET /api/v1/reviews/me
+      - GET /api/v1/reviews/written
+      - GET /api/v1/temple-board-tabs/*/manage        # 사찰 게시판 탭 관리 화면
     admin-paths:
       - /api/v1/admin/**
     # 탈퇴 유예 계정(auth:withdrawal-pending)이 쓸 수 있는 보호 경로. 나머지는 403 ACCOUNT_WITHDRAWAL_PENDING (AUTH-76·77)
