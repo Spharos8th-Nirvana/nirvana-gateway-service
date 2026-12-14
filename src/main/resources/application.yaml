@@ -59,16 +59,15 @@ spring:
               predicates:
                 - Method=POST
                 - Path=/api/v1/auth/login,/api/v1/auth/operators/login,/api/v1/auth/admins/login
-              # 부하 테스트 동안 임시로 올림. 끝나면 1/60/3으로 되돌림
               # IP당 1분 20회 (결정 11): 요청 1번에 토큰 3개, 1초에 1개 충전 → 3초에 1번. 처음엔 연속 20번
               # 초과 시 429 RATE_LIMITED (RateLimitedResponseFilter). Redis 장애 시에는 제한 없이 통과(fail-open)
               filters:
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@clientIpKeyResolver}"
-                    redis-rate-limiter.replenishRate: 100
-                    redis-rate-limiter.burstCapacity: 1000
-                    redis-rate-limiter.requestedTokens: 1
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 3
 
             - id: auth-service
               uri: lb://auth-service
